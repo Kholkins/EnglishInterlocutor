@@ -13,7 +13,7 @@ class StartAiDialogueUseCase(
 
     override suspend fun execute(params: Unit): Flow<AiState> {
         return aiRepository.sayAi(
-            "Ты - учитель английского. Выдай фразу для начала англоязычного диалога на распространенную тему. Формат ответа: фраза на английском языке|перевод этой фразы на руский"
+            AiDialoguePrompts.start()
         ).map { result ->
             result.fold(
                 onSuccess = { AiState.Success(it) },
