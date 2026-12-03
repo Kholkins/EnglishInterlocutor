@@ -3,6 +3,7 @@
 package com.kholkins.englishinterlocutor.presentation.speech
 
 import androidx.lifecycle.viewModelScope
+import com.kholkins.englishinterlocutor.domain.model.AiReply
 import com.kholkins.englishinterlocutor.domain.model.SpeechRecognitionEvent
 import com.kholkins.englishinterlocutor.domain.repository.TextToSpeechRepository
 import com.kholkins.englishinterlocutor.domain.usecase.AddAiDialogueUseCase
@@ -159,8 +160,8 @@ class SpeechViewModelTest {
     @Test
     fun `message IDs are unique and incrementing`() = runTest {
         val mockAiRepository = object : com.kholkins.englishinterlocutor.domain.repository.AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow {
-                emit(Result.success("Hi|Привет"))
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow {
+                emit(Result.success(AiReply("Hi", "Привет")))
             }
         }
         val mockTranslationRepository = object : com.kholkins.englishinterlocutor.domain.repository.TranslationRepository {
@@ -235,7 +236,7 @@ class SpeechViewModelTest {
         // tests verify. Keep it inert so its state update cannot race with
         // speech-recognition events under the test dispatcher.
         val mockAiRepository = object : com.kholkins.englishinterlocutor.domain.repository.AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow { }
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow { }
         }
 
         val mockTranslationRepository = object : com.kholkins.englishinterlocutor.domain.repository.TranslationRepository {

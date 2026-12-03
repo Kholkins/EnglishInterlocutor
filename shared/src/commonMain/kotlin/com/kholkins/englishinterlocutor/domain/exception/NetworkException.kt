@@ -91,6 +91,19 @@ sealed class NetworkException(
     }
 
     /**
+     * Ответ AI не удалось разобрать как ожидаемый JSON.
+     * Пользователь видит: "Не удалось разобрать ответ учителя"
+     */
+    class AiResponseFormatException(
+        cause: Throwable? = null,
+    ) : NetworkException(
+        message = "AI response format error",
+        cause = cause,
+    ) {
+        override val userMessage: String = "Не удалось разобрать ответ учителя. Попробуйте ещё раз"
+    }
+
+    /**
      * Ошибка неизвестного типа.
      * Пользователь видит: "Что-то пошло не так"
      */

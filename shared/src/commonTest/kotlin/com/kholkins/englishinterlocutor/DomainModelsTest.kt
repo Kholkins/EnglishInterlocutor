@@ -1,5 +1,6 @@
 package com.kholkins.englishinterlocutor
 
+import com.kholkins.englishinterlocutor.domain.model.AiReply
 import com.kholkins.englishinterlocutor.domain.model.AiState
 import com.kholkins.englishinterlocutor.domain.model.SpeechRecognitionEvent
 import com.kholkins.englishinterlocutor.domain.model.TranslateState
@@ -16,12 +17,12 @@ import kotlin.test.assertTrue
 class DomainModelsTest {
 
     @Test
-    fun `AiState Success contains text`() {
-        val text = "Hello|Привет"
-        val state = AiState.Success(text)
+    fun `AiState Success contains reply`() {
+        val reply = AiReply("Hello", "Привет")
+        val state = AiState.Success(reply)
 
         assertTrue(state is AiState.Success)
-        assertEquals(text, state.text)
+        assertEquals(reply, state.reply)
     }
 
     @Test
@@ -46,7 +47,7 @@ class DomainModelsTest {
     fun `AiState is exhaustive sealed interface`() {
         val states: List<AiState> = listOf(
             AiState.Loading,
-            AiState.Success("Hi|Привет"),
+            AiState.Success(AiReply("Hi", "Привет")),
             AiState.Error("Error")
         )
 
@@ -55,7 +56,7 @@ class DomainModelsTest {
         states.forEach { state ->
             when (state) {
                 is AiState.Loading -> assertTrue(true)
-                is AiState.Success -> assertTrue(state.text.isNotEmpty())
+                is AiState.Success -> assertTrue(state.reply.englishText.isNotEmpty())
                 is AiState.Error -> assertTrue(state.message.isNotEmpty())
             }
         }

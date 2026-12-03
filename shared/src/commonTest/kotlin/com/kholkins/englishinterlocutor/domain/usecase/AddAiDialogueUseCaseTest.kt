@@ -1,6 +1,7 @@
 package com.kholkins.englishinterlocutor.domain.usecase
 
 import app.cash.turbine.test
+import com.kholkins.englishinterlocutor.domain.model.AiReply
 import com.kholkins.englishinterlocutor.domain.model.AiState
 import com.kholkins.englishinterlocutor.domain.repository.AiRepository
 import kotlinx.coroutines.Dispatchers
@@ -21,13 +22,16 @@ class AddAiDialogueUseCaseTest {
     }
 
     @Test
-    fun `when AI responds successfully then emits Success with formatted text`() = runTest {
+    fun `when AI responds successfully then emits Success with reply`() = runTest {
         val userText = "How are you?"
-        val expectedResponse = "I'm fine, thanks!|У меня всё хорошо, спасибо!"
+        val expectedReply = AiReply(
+            englishText = "I'm fine, thanks!",
+            russianText = "У меня всё хорошо, спасибо!",
+        )
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow {
-                emit(Result.success(expectedResponse))
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow {
+                emit(Result.success(expectedReply))
             }
         }
         val useCase = AddAiDialogueUseCase(mockRepository)
@@ -35,7 +39,7 @@ class AddAiDialogueUseCaseTest {
         useCase(userText).test {
             val state = awaitItem()
             assertTrue(state is AiState.Success)
-            assertEquals(expectedResponse, state.text)
+            assertEquals(expectedReply, state.reply)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -46,7 +50,7 @@ class AddAiDialogueUseCaseTest {
         val errorMessage = "Network error"
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow {
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow {
                 emit(Result.failure(Exception(errorMessage)))
             }
         }
@@ -61,14 +65,14 @@ class AddAiDialogueUseCaseTest {
     }
 
     @Test
-    fun `includes user text in prompt sent to AI`() = runTest {
+    fun `includes user text in JSON-formatted prompt sent to AI`() = runTest {
         val userText = "What is your favorite color?"
         var capturedPrompt: String? = null
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> {
+            override fun sayAi(text: String): Flow<Result<AiReply>> {
                 capturedPrompt = text
-                return flow { emit(Result.success("I like blue|Мне нравится синий")) }
+                return flow { emit(Result.success(AiReply("I like blue", "Мне нравится синий"))) }
             }
         }
         val useCase = AddAiDialogueUseCase(mockRepository)
@@ -77,6 +81,8 @@ class AddAiDialogueUseCaseTest {
             awaitItem()
             assertTrue(capturedPrompt!!.contains(userText))
             assertTrue(capturedPrompt!!.contains("поддержки англоязычного диалога"))
+            assertTrue(capturedPrompt!!.contains("\"english\""))
+            assertTrue(capturedPrompt!!.contains("\"russian\""))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -86,7 +92,7 @@ class AddAiDialogueUseCaseTest {
         val userText = "Test"
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow {
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow {
                 emit(Result.failure(Exception("Ошибка")))
             }
         }
@@ -105,8 +111,8 @@ class AddAiDialogueUseCaseTest {
         val userText = "Nice to meet you"
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> = flow {
-                emit(Result.success("Nice to meet you too|Рад познакомиться"))
+            override fun sayAi(text: String): Flow<Result<AiReply>> = flow {
+                emit(Result.success(AiReply("Nice to meet you too", "Рад познакомиться")))
             }
         }
         val useCase = AddAiDialogueUseCase(mockRepository)
@@ -122,9 +128,9 @@ class AddAiDialogueUseCaseTest {
         var capturedPrompt: String? = null
 
         val mockRepository = object : AiRepository {
-            override fun sayAi(text: String): Flow<Result<String>> {
+            override fun sayAi(text: String): Flow<Result<AiReply>> {
                 capturedPrompt = text
-                return flow { emit(Result.success("Hello|Привет")) }
+                return flow { emit(Result.success(AiReply("Hello", "Привет"))) }
             }
         }
         val useCase = AddAiDialogueUseCase(mockRepository)
