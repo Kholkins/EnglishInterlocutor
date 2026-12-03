@@ -2,6 +2,7 @@ package com.kholkins.englishinterlocutor.presentation.speech
 
 import androidx.lifecycle.viewModelScope
 import com.kholkins.englishinterlocutor.core.presentation.BaseViewModel
+import com.kholkins.englishinterlocutor.domain.model.AiReply
 import com.kholkins.englishinterlocutor.domain.model.AiState
 import com.kholkins.englishinterlocutor.domain.model.SpeechRecognitionEvent
 import com.kholkins.englishinterlocutor.domain.model.TranslateState
@@ -156,28 +157,8 @@ class SpeechViewModel(
             params = Unit,
             onEach = { state ->
                 when (state) {
-                    is AiState.Success -> {
-                        val id = messageIdCounter++
-                        val listText = state.text.split("|")
-                        val englishText = listText[0]
-                        val message = SpeechMessage(
-                            id = id,
-                            englishText = englishText,
-                            hiddenRussianText = listText[1],
-                            isTranslating = true,
-                            isHiddenRightBubble = true
-                        )
-                        _uiState.update {
-                            it.copy(
-                                isListening = false,
-                                partialText = "",
-                                messages = it.messages.toPersistentList().add(message),
-                                errorMessage = null
-                            )
-                        }
-                        speakEnglishText(englishText)
-                    }
-                    is AiState.Error -> {}
+                    is AiState.Success -> addAiReplyMessage(state.reply)
+                    is AiState.Error -> showAiError(state.message)
                     is AiState.Loading -> Unit
                 }
             },
@@ -191,33 +172,37 @@ class SpeechViewModel(
             params = text,
             onEach = { state ->
                 when (state) {
-                    is AiState.Success -> {
-                        val id = messageIdCounter++
-                        val listText = state.text.split("|")
-                        val englishText = listText[0]
-                        val message = SpeechMessage(
-                            id = id,
-                            englishText = englishText,
-                            hiddenRussianText = listText[1],
-                            isTranslating = true,
-                            isHiddenRightBubble = true
-                        )
-                        _uiState.update {
-                            it.copy(
-                                isListening = false,
-                                partialText = "",
-                                messages = it.messages.toPersistentList().add(message),
-                                errorMessage = null
-                            )
-                        }
-                        speakEnglishText(englishText)
-                    }
-                    is AiState.Error -> {}
+                    is AiState.Success -> addAiReplyMessage(state.reply)
+                    is AiState.Error -> showAiError(state.message)
                     is AiState.Loading -> Unit
                 }
             },
             onError = {},
         )
+    }
+
+    private fun addAiReplyMessage(reply: AiReply) {
+        val id = messageIdCounter++
+        val message = SpeechMessage(
+            id = id,
+            englishText = reply.englishText,
+            hiddenRussianText = reply.russianText,
+            isTranslating = true,
+            isHiddenRightBubble = true,
+        )
+        _uiState.update {
+            it.copy(
+                isListening = false,
+                partialText = "",
+                messages = it.messages.toPersistentList().add(message),
+                errorMessage = null,
+            )
+        }
+        speakEnglishText(reply.englishText)
+    }
+
+    private fun showAiError(message: String) {
+        _uiState.update { it.copy(errorMessage = message) }
     }
 
     private fun speakEnglishText(text: String) {
